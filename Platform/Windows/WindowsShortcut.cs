@@ -13,6 +13,29 @@ internal static class WindowsShortcut
 {
     private const string ShortcutName = "Fortnite AFK XP Tool.lnk";
 
+    /// <summary>Points an existing Start menu shortcut of ours at the newest cached icon (no-op if there isn't one).</summary>
+    public static void RefreshIcon(string exePath, string? programsDir = null)
+    {
+        try
+        {
+            string? ico = RemoteIcon.CachedIcoPathOrNull;
+            string lnk = Path.Combine(programsDir ?? Environment.GetFolderPath(Environment.SpecialFolder.Programs), ShortcutName);
+            if (ico is null || !File.Exists(lnk) || Type.GetTypeFromProgID("WScript.Shell") is not { } shellType)
+                return;
+
+            dynamic shell = Activator.CreateInstance(shellType)!;
+            dynamic link = shell.CreateShortcut(lnk);
+            if (!string.Equals(Path.GetFullPath((string)link.TargetPath), Path.GetFullPath(exePath), StringComparison.OrdinalIgnoreCase))
+                return;   // points at another copy; leave it alone
+            link.IconLocation = ico + ",0";
+            link.Save();
+        }
+        catch
+        {
+            // purely cosmetic
+        }
+    }
+
     /// <param name="programsDir">The Start menu "Programs" folder (overridable so it can be tested without touching the real one).</param>
     public static ShortcutResult Install(string exePath, string? programsDir = null)
     {
@@ -50,7 +73,7 @@ internal static class WindowsShortcut
         link.TargetPath = exePath;
         link.WorkingDirectory = Path.GetDirectoryName(exePath) ?? "";
         link.Description = "Fortnite AFK XP Tool";
-        link.IconLocation = exePath + ",0";
+        link.IconLocation = RemoteIcon.CachedIcoPathOrNull is { } ico ? ico + ",0" : exePath + ",0";
         link.Save();
 
         string message = movedFrom is not null

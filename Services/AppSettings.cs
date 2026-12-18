@@ -39,6 +39,11 @@ public sealed class AppSettings
 
     public DateTime LastUpdateCheckUtc { get; set; } = DateTime.MinValue;
 
+    public DateTime LastIconCheckUtc { get; set; } = DateTime.MinValue;
+
+    /// <summary>ETag of the icon last fetched from GitHub, so an unchanged icon costs no download (see RemoteIcon).</summary>
+    public string IconEtag { get; set; } = "";
+
     /// <summary>Which exe version/build last had its icon caches refreshed (see IconCache).</summary>
     public string LastIconRefresh { get; set; } = "";
 

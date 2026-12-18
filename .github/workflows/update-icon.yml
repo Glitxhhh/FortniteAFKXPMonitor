@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: write
-  actions: write
 
 jobs:
   update-icon:
@@ -25,17 +24,14 @@ jobs:
           pip install --quiet pillow
           python scripts/fetch-play-icon.py
 
-      # Pushes made with the default token don't trigger other workflows, so the
-      # build/release is started explicitly. It bumps the patch version, which is
-      # what lets installed copies see the new icon through the in-app updater.
-      - name: Commit, push and trigger a release
+      # Installed apps fetch Assets/Icon.png and icon.ico from main on their own (RemoteIcon),
+      # so this just commits both - no release or version bump is needed for an icon change.
+      - name: Commit and push
         if: steps.fetch.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
+          python scripts/generate-icon.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Assets/Icon.png
-          git commit -m "Update Fortnite icon from Google Play"
+          git add Assets/Icon.png Assets/icon.ico
+          git commit -m "Update Fortnite icon from Google Play [skip ci]"
           git push origin HEAD:main
-          gh workflow run build.yml --ref main

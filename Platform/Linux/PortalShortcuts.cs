@@ -472,10 +472,12 @@ internal static class DesktopEntry
         {
             string dir = Path.Combine(dataHome, "FortniteAFKXPMonitor");
             Directory.CreateDirectory(dir);
-            byte[] bytes;
-            using (Stream icon = AssetLoader.Open(new Uri("avares://FortniteAFKXPMonitor/Assets/Icon.png")))
-            using (var ms = new MemoryStream())
+            // The newest icon fetched from GitHub if there is one, else the one built into the app.
+            byte[]? bytes = RemoteIcon.ReadCachedPng();
+            if (bytes is null)
             {
+                using Stream icon = AssetLoader.Open(new Uri("avares://FortniteAFKXPMonitor/Assets/Icon.png"));
+                using var ms = new MemoryStream();
                 icon.CopyTo(ms);
                 bytes = ms.ToArray();
             }

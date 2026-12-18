@@ -27,9 +27,9 @@ jobs:
         with:
           python-version: '3.x'
 
-      # Keeps icon.ico in sync whenever Icon.png changes (by hand or from the
-      # update-icon workflow). The icon change is a normal release: it bumps the
-      # patch version so installed copies pick it up through the in-app updater.
+      # Keeps icon.ico in sync whenever Icon.png changes by hand. Installed copies fetch the
+      # newest icon files from main themselves (see RemoteIcon), so a change that only touches
+      # the two icon files doesn't need a release - see "Compute version".
       - name: Regenerate icon.ico from Icon.png
         id: regen-icon
         run: |
@@ -53,8 +53,9 @@ jobs:
       # Next version = latest vX.Y.Z tag with the patch bumped.
       # Put [minor] or [major] in a commit message to bump those instead.
       # With no tags yet, the first release uses the <Version> in the csproj.
-      # If nothing at all changed since the last tag (e.g. a manual re-run),
-      # nothing is released.
+      # Nothing is released (no build, no version bump) if nothing changed since the last
+      # tag, or if only the icon files did: apps pick those up remotely. The next real
+      # release ships the current icon inside the exe.
       - name: Compute version
         id: version
         run: |
@@ -64,10 +65,15 @@ jobs:
             next=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' FortniteAFKXPMonitor.csproj | head -n1)
           else
             IFS=. read -r major minor patch <<< "${last#v}"
-            if [ -z "$(git diff --name-only "$last" HEAD)" ]; then
+            changed=$(git diff --name-only "$last" HEAD)
+            if [ "${{ github.event_name }}" != "pull_request" ] && [ -z "$changed" ]; then
               release=false
               next="$major.$minor.$patch"
               echo "Nothing changed since $last - not releasing"
+            elif [ "${{ github.event_name }}" != "pull_request" ] && ! echo "$changed" | grep -qvE '^Assets/(Icon\.png|icon\.ico)$'; then
+              release=false
+              next="$major.$minor.$patch"
+              echo "Only the icon files changed since $last - apps update the icon remotely, not releasing"
             else
               msg=$(git log -1 --pretty=%B)
               if [[ "$msg" == *"[major]"* ]]; then major=$((major+1)); minor=0; patch=0
@@ -82,6 +88,7 @@ jobs:
 
   build:
     needs: version
+    if: needs.version.outputs.release == 'true' || github.event_name == 'pull_request'
     strategy:
       fail-fast: false
       matrix:

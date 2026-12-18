@@ -1,11 +1,14 @@
+using System.IO;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FortniteAFKXPMonitor.Platform.Linux;
+using FortniteAFKXPMonitor.Platform.Windows;
 using FortniteAFKXPMonitor.Services;
 
 namespace FortniteAFKXPMonitor;
@@ -68,6 +71,14 @@ public partial class MainWindow : Window
         // Quietly look for a newer release (at most every few hours), unless turned off.
         if (_settings.CheckForUpdates && DateTime.UtcNow - _settings.LastUpdateCheckUtc > TimeSpan.FromHours(6))
             _ = CheckForUpdatesAsync(manual: false);
+
+        // The newest icon from GitHub, without needing an app update.
+        if (_settings.CheckForUpdates)
+        {
+            ApplyCachedIcon();
+            if (DateTime.UtcNow - _settings.LastIconCheckUtc > TimeSpan.FromHours(6))
+                _ = RefreshIconAsync();
+        }
 
         _ui.Tick += (_, _) => RefreshStatus();
         _ui.Start();
@@ -304,7 +315,49 @@ public partial class MainWindow : Window
         ShowAppMessage(result.Message, result.Success);
     }
 
-    private async void UpdateCheck_Click(object? sender, RoutedEventArgs e) => await CheckForUpdatesAsync(manual: true);
+    private async void UpdateCheck_Click(object? sender, RoutedEventArgs e)
+    {
+        await CheckForUpdatesAsync(manual: true);
+        if (_settings.CheckForUpdates)
+            await RefreshIconAsync();
+    }
+
+    /// <summary>Uses the icon fetched from GitHub for the window and taskbar, if one has been fetched.</summary>
+    private void ApplyCachedIcon()
+    {
+        try
+        {
+            if (RemoteIcon.ReadCachedPng() is { } png)
+                Icon = new WindowIcon(new Bitmap(new MemoryStream(png)));
+        }
+        catch
+        {
+            // keep the built-in icon
+        }
+    }
+
+    private async Task RefreshIconAsync()
+    {
+        bool changed = await RemoteIcon.RefreshAsync(_settings);
+        _settings.LastIconCheckUtc = DateTime.UtcNow;
+        _settings.Save();
+        if (!changed)
+            return;
+
+        ApplyCachedIcon();
+        if (Environment.ProcessPath is { } exe)
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                WindowsShortcut.RefreshIcon(exe);
+                IconCache.NotifyWindows(exe);
+            }
+            else if (OperatingSystem.IsLinux())
+            {
+                DesktopEntry.RefreshIfPresent();
+            }
+        }
+    }
 
     /// <param name="manual">True when the user asked: say so when there's nothing new, or when it fails.</param>
     private async Task CheckForUpdatesAsync(bool manual)

@@ -113,9 +113,11 @@ Requires the .NET 10 SDK. Settings are stored in `%AppData%\FortniteAFKXPMonitor
 CI builds both platforms on every push to `main`, bumps the patch version (`[minor]` / `[major]` in a commit message bumps those), and publishes a GitHub release.
 
 The icon follows the Fortnite listing on Google Play: the `Update Fortnite Icon` workflow checks it every
-6 hours and, when the picture changes, commits the new `Assets/Icon.png` and starts a build. An icon change is
-a normal release (patch bump), so installed copies see it as an update and get the new icon through the
-in-app updater.
+6 hours and commits the new `Assets/Icon.png` and `Assets/icon.ico` when the picture changes. Installed
+apps fetch those two files from `main` themselves (at startup, at most every 6 hours, and on "Check for
+updates") and use them for the window/taskbar icon, the Start menu shortcut and the Linux launcher entry, so
+an icon change needs no release and no version bump. The icon embedded in the exe (what Explorer shows for
+the file) only changes with the next release. Turning off "check for updates" also turns this off.
 
 To set the icon by hand, replace `Assets/Icon.png` (any resolution - it's what the window itself displays)
 and push. CI regenerates `Assets/icon.ico` from it automatically and commits the result back if it
