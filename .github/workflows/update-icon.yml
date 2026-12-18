@@ -1,0 +1,41 @@
+name: Update Fortnite Icon
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'   # every 6 hours; does nothing unless the Play Store icon changed
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  update-icon:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Fetch latest Google Play icon
+        id: fetch
+        run: |
+          pip install --quiet pillow
+          python scripts/fetch-play-icon.py
+
+      # Pushes made with the default token don't trigger other workflows, so the
+      # build/release is started explicitly. It bumps the patch version, which is
+      # what lets installed copies see the new icon through the in-app updater.
+      - name: Commit, push and trigger a release
+        if: steps.fetch.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Assets/Icon.png
+          git commit -m "Update Fortnite icon from Google Play"
+          git push origin HEAD:main
+          gh workflow run build.yml --ref main

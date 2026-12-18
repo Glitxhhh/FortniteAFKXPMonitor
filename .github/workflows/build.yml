@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
-      icon_only: ${{ steps.version.outputs.icon_only }}
+      release: ${{ steps.version.outputs.release }}
       sha: ${{ steps.regen-icon.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
@@ -27,9 +27,9 @@ jobs:
         with:
           python-version: '3.x'
 
-      # Keeps icon.ico in sync whenever someone only swaps in a new Icon.png - the push then
-      # touches just the two icon files, so it flows straight into the icon-only path below
-      # (no version bump, the release's builds just get refreshed assets).
+      # Keeps icon.ico in sync whenever Icon.png changes (by hand or from the
+      # update-icon workflow). The icon change is a normal release: it bumps the
+      # patch version so installed copies pick it up through the in-app updater.
       - name: Regenerate icon.ico from Icon.png
         id: regen-icon
         run: |
@@ -53,24 +53,22 @@ jobs:
       # Next version = latest vX.Y.Z tag with the patch bumped.
       # Put [minor] or [major] in a commit message to bump those instead.
       # With no tags yet, the first release uses the <Version> in the csproj.
-      # If the only files changed since that tag are the icon assets, the
-      # version isn't bumped at all - the rebuilt exes just replace the
-      # assets on that same release further down.
+      # If nothing at all changed since the last tag (e.g. a manual re-run),
+      # nothing is released.
       - name: Compute version
         id: version
         run: |
           last=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n1)
-          icon_only=false
+          release=true
           if [ -z "$last" ]; then
             next=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' FortniteAFKXPMonitor.csproj | head -n1)
           else
-            changed=$(git diff --name-only "$last" HEAD)
-            if [ -n "$changed" ] && ! echo "$changed" | grep -qvE '^Assets/(Icon\.png|icon\.ico)$'; then
-              icon_only=true
-              next="${last#v}"
-              echo "Only icon assets changed since $last - reusing version $next"
+            IFS=. read -r major minor patch <<< "${last#v}"
+            if [ -z "$(git diff --name-only "$last" HEAD)" ]; then
+              release=false
+              next="$major.$minor.$patch"
+              echo "Nothing changed since $last - not releasing"
             else
-              IFS=. read -r major minor patch <<< "${last#v}"
               msg=$(git log -1 --pretty=%B)
               if [[ "$msg" == *"[major]"* ]]; then major=$((major+1)); minor=0; patch=0
               elif [[ "$msg" == *"[minor]"* ]]; then minor=$((minor+1)); patch=0
@@ -79,8 +77,8 @@ jobs:
             fi
           fi
           echo "version=$next" >> "$GITHUB_OUTPUT"
-          echo "icon_only=$icon_only" >> "$GITHUB_OUTPUT"
-          echo "Building version $next (icon_only=$icon_only)"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "Building version $next (release=$release)"
 
   build:
     needs: version
@@ -133,7 +131,7 @@ jobs:
 
   release:
     needs: [version, build]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -147,10 +145,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="v${{ needs.version.outputs.version }}"
-          if [ "${{ needs.version.outputs.icon_only }}" = "true" ] && gh release view "$v" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Icon-only change - replacing build assets on existing release $v"
-            gh release upload "$v" dist/* --repo "$GITHUB_REPOSITORY" --clobber
-          else
-            gh release create "$v" dist/* \
-              --repo "$GITHUB_REPOSITORY" --target "${{ needs.version.outputs.sha }}" --title "$v" --generate-notes
-          fi
+          gh release create "$v" dist/* \
+            --repo "$GITHUB_REPOSITORY" --target "${{ needs.version.outputs.sha }}" --title "$v" --generate-notes
