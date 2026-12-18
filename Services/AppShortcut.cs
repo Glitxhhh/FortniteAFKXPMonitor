@@ -21,7 +21,11 @@ public static class AppShortcut
                 return new ShortcutResult(false, "Can't work out where the app is installed.");
 
             if (OperatingSystem.IsWindows())
-                return WindowsShortcut.Install(exe);
+            {
+                ShortcutResult result = WindowsShortcut.Install(exe);
+                IconCache.NotifyWindows(exe);
+                return result;
+            }
             if (OperatingSystem.IsLinux())
                 return InstallLinux();
 

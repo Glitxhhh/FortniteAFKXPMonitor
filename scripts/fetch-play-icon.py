@@ -16,7 +16,7 @@ import urllib.request
 from pathlib import Path
 from urllib.parse import urlparse
 
-from PIL import Image, ImageChops
+from PIL import Image
 
 PAGE = "https://play.google.com/store/apps/details?id=com.epicgames.fortnite&hl=en&gl=US"
 CDN_HOST = "play-lh.googleusercontent.com"
@@ -69,7 +69,8 @@ def main() -> int:
 
     if dest.exists():
         old = Image.open(dest).convert("RGBA")
-        if old.size == new.size and ImageChops.difference(old, new).getbbox() is None:
+        # compare raw bytes: ImageChops.difference().getbbox() only looks at alpha, so opaque icons always "matched"
+        if old.size == new.size and old.tobytes() == new.tobytes():
             print("Icon has not changed.")
             set_output(False)
             return 0

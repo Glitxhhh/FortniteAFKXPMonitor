@@ -3,6 +3,7 @@
 
 using Avalonia.Input;
 using Avalonia.Platform;
+using FortniteAFKXPMonitor.Services;
 using Tmds.DBus.Protocol;
 
 namespace FortniteAFKXPMonitor.Platform.Linux;
@@ -407,6 +408,16 @@ internal sealed record DesktopEntryResult(string Path, string? PreviousExec, boo
 
 internal static class DesktopEntry
 {
+    /// <summary>Startup: if the user already has a launcher entry, keep its Exec and icon current (never creates one).</summary>
+    public static void RefreshIfPresent()
+    {
+        string dataHome = Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } custom
+            ? custom
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share");
+        if (File.Exists(Path.Combine(dataHome, "applications", PortalShortcuts.AppId + ".desktop")))
+            EnsureInstalled();
+    }
+
     /// <summary>Writes (or refreshes) the launcher entry, and says what it replaced.</summary>
     public static DesktopEntryResult EnsureInstalled()
     {
@@ -437,7 +448,10 @@ internal static class DesktopEntry
         string? existing = File.Exists(path) ? File.ReadAllText(path) : null;
         bool changed = existing != content;
         if (changed)
+        {
             File.WriteAllText(path, content);   // rewritten when the app moves or updates, so Exec stays right
+            IconCache.RebuildKdeCache();
+        }
         return new DesktopEntryResult(path, existing is null ? null : ParseExec(existing), changed);
     }
 
@@ -458,10 +472,28 @@ internal static class DesktopEntry
         {
             string dir = Path.Combine(dataHome, "FortniteAFKXPMonitor");
             Directory.CreateDirectory(dir);
-            string path = Path.Combine(dir, "icon.png");
+            byte[] bytes;
             using (Stream icon = AssetLoader.Open(new Uri("avares://FortniteAFKXPMonitor/Assets/Icon.png")))
-            using (FileStream file = File.Create(path))
-                icon.CopyTo(file);   // always refreshed, so an updated app doesn't keep an old icon
+            using (var ms = new MemoryStream())
+            {
+                icon.CopyTo(ms);
+                bytes = ms.ToArray();
+            }
+
+            // The name carries a hash of the picture, so a new icon is a new path and desktops that cache
+            // icons by path (KDE, GNOME) have nothing stale to show.
+            string hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))[..12].ToLowerInvariant();
+            string path = Path.Combine(dir, $"icon-{hash}.png");
+            if (!File.Exists(path))
+                File.WriteAllBytes(path, bytes);
+
+            foreach (string old in Directory.EnumerateFiles(dir, "icon*.png"))
+            {
+                if (!string.Equals(old, path, StringComparison.Ordinal))
+                {
+                    try { File.Delete(old); } catch { /* in use */ }
+                }
+            }
             return path;
         }
         catch

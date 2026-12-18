@@ -39,6 +39,9 @@ public sealed class AppSettings
 
     public DateTime LastUpdateCheckUtc { get; set; } = DateTime.MinValue;
 
+    /// <summary>Which exe version/build last had its icon caches refreshed (see IconCache).</summary>
+    public string LastIconRefresh { get; set; } = "";
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,

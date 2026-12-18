@@ -17,6 +17,7 @@ internal static class Program
         if (waitAt >= 0 && waitAt + 1 < args.Length && int.TryParse(args[waitAt + 1], out int pid))
             UpdateService.WaitForExit(pid);
         UpdateService.CleanupAfterUpdate();
+        IconCache.RefreshIfAppChanged();
 
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
