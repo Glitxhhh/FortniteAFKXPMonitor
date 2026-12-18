@@ -317,6 +317,11 @@ public partial class MainWindow : Window
 
     private async void UpdateCheck_Click(object? sender, RoutedEventArgs e)
     {
+        if (_update is { } known)   // already know about one: just open the prompt again
+        {
+            ShowUpdatePrompt(known);
+            return;
+        }
         await CheckForUpdatesAsync(manual: true);
         if (_settings.CheckForUpdates)
             await RefreshIconAsync();
@@ -374,9 +379,9 @@ public partial class MainWindow : Window
             if (check.Update is { } info)
             {
                 _update = info;
-                UpdateText.Text = $"{info.Tag} is out (you have v{UpdateService.CurrentVersion}).";
-                UpdateCard.IsVisible = true;
-                if (manual) ShowAppMessage($"{info.Tag} is available - see the green card at the top.", true);
+                UpdateCheckButton.Content = $"Update to {info.Tag}";
+                ShowAppMessage($"{info.Tag} is available (you have v{UpdateService.CurrentVersion}).", true);
+                ShowUpdatePrompt(info);
             }
             else if (manual)
             {
@@ -393,13 +398,27 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ReleaseNotes_Click(object? sender, RoutedEventArgs e) =>
-        UpdateService.OpenInBrowser(_update?.ReleaseUrl ?? UpdateService.ReleasesPage);
+    private UpdateWindow? _updateWindow;
 
-    private async void UpdateNow_Click(object? sender, RoutedEventArgs e)
+    /// <summary>Opens the update prompt (or brings it forward if it's already open).</summary>
+    private void ShowUpdatePrompt(UpdateInfo info)
     {
-        if (_update is not { } info || _updating) return;
+        if (_updateWindow is { } open)
+        {
+            open.Activate();
+            return;
+        }
+        _updateWindow = new UpdateWindow(info, InstallUpdateAsync);
+        _updateWindow.Closed += (_, _) => _updateWindow = null;
+        _updateWindow.Show(this);
+    }
+
+    /// <summary>The whole update, run from the prompt: stop everything, download, swap the exe, restart.</summary>
+    private async Task InstallUpdateAsync(UpdateInfo info, IProgress<double> progress)
+    {
+        if (_updating) return;
         _updating = true;
+        UpdateCheckButton.IsEnabled = false;
 
         // Nothing should be pressed or clicking while the app swaps itself out.
         if (_engine.IsRunning)
@@ -409,32 +428,19 @@ public partial class MainWindow : Window
             RefreshStatus();
         }
 
-        UpdateNowButton.IsEnabled = false;
-        UpdateCheckButton.IsEnabled = false;
-        UpdateProgress.Value = 0;
-        UpdateProgress.IsVisible = true;
-        var progress = new Progress<double>(p =>
-        {
-            UpdateProgress.Value = p * 100;
-            UpdateText.Text = $"Downloading {info.Tag}... {p:P0}";
-        });
-
         try
         {
             string installed = await UpdateService.InstallAsync(info, progress);
-            UpdateText.Text = "Updated. Restarting...";
             ReadSettingsFromUi();
             _settings.Save();
             UpdateService.RestartApp(installed);   // waits for this process to exit before it starts up
             Close();
         }
-        catch (Exception ex)
+        catch
         {
-            UpdateText.Text = $"Couldn't update: {ex.Message}";
-            UpdateProgress.IsVisible = false;
-            UpdateNowButton.IsEnabled = true;
             _updating = false;
             UpdateCheckButton.IsEnabled = true;
+            throw;
         }
     }
 

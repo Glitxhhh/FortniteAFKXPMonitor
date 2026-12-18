@@ -10,20 +10,6 @@
         <TextBlock Classes="muted" TextWrapping="Wrap" Margin="0,0,0,16"
                    Text="Auto-click, hold input and camera nudges for GeForce NOW, GeForce Infinity, Amazon Luna, Xbox Cloud and Fortnite."/>
 
-        <!-- A newer GitHub release exists -->
-        <Border x:Name="UpdateCard" Classes="card" IsVisible="False" BorderBrush="#4ADE80">
-            <StackPanel>
-                <TextBlock Text="UPDATE AVAILABLE" Classes="section" Foreground="#4ADE80"/>
-                <TextBlock x:Name="UpdateText" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                <ProgressBar x:Name="UpdateProgress" Minimum="0" Maximum="100" Height="6" MinHeight="6"
-                             Margin="0,0,0,8" IsVisible="False" Background="#12131C" Foreground="#4ADE80"/>
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button x:Name="UpdateNowButton" Content="Update now" Click="UpdateNow_Click"/>
-                    <Button x:Name="ReleaseNotesButton" Content="Release notes" Click="ReleaseNotes_Click"/>
-                </StackPanel>
-            </StackPanel>
-        </Border>
-
         <!-- Linux setup (only shown on Linux, and only while something is missing) -->
         <Border x:Name="SetupCard" Classes="card" IsVisible="False" BorderBrush="#FBBF24">
             <StackPanel>
