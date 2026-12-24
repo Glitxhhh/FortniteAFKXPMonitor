@@ -93,6 +93,15 @@ When more than one path fires for the same key press (for example a physical key
 
 While Alt is held the app stops sending input and releases anything it was holding, then re-checks which window is focused and waits about 0.4 seconds before resuming, so you can alt-tab away (it stays paused in the other window) or back (it resumes). On Linux this is needed because a window switcher like KDE's doesn't change the focused window until you let go of Alt. It reads Alt from the keyboards the app can see in `/dev/input`. On KDE it also listens for KWin's own window-switcher shortcut, and on X11 it asks the X server, so Alt+Tab is caught from any keyboard, including ones forwarded by Deskflow.
 
+## Luna browser fix
+
+For Amazon Luna in Brave or Chrome, where Luna's fullscreen captures the keyboard (so F6 and Alt+Tab stop working) and Esc can leave fullscreen instead of reaching the game. Click **Luna fix** in the app; it writes a small extension to `Documents/luna-keyboard-fix` and shows the steps:
+
+1. Open `brave://extensions` (or `chrome://extensions`), turn on Developer mode, click **Load unpacked** and pick that folder.
+2. Reload Luna, click its fullscreen button, then press **F11**.
+
+On Luna's pages only, it makes the fullscreen button stretch the player without real page fullscreen or keyboard lock. It doesn't change how the browser identifies itself; if Luna says your browser is unsupported, a user-agent switcher set to Chrome on Windows clears it. While a game has the mouse captured, the browser may still use the first Esc to release it. Remove the extension to undo.
+
 ## Shortcut and updates
 
 The **APP** card at the bottom of the window has:

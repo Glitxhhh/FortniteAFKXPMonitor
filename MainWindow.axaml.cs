@@ -315,6 +315,18 @@ public partial class MainWindow : Window
         ShowAppMessage(result.Message, result.Success);
     }
 
+    private void LunaFix_Click(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            _ = new LunaFixWindow(LunaFix.Write()).ShowDialog(this);
+        }
+        catch (Exception ex)
+        {
+            ShowAppMessage($"Couldn't write the Luna fix: {ex.Message}", false);
+        }
+    }
+
     private async void UpdateCheck_Click(object? sender, RoutedEventArgs e)
     {
         if (_update is { } known)   // already know about one: just open the prompt again

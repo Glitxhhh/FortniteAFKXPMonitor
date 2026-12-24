@@ -132,10 +132,11 @@
             <StackPanel>
                 <TextBlock Text="APP" Classes="section"/>
                 <TextBlock x:Name="VersionText" Classes="muted" Margin="0,0,0,8"/>
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <WrapPanel ItemSpacing="8" LineSpacing="8">
                     <Button x:Name="ShortcutButton" Content="Add to Start menu" Click="Shortcut_Click"/>
                     <Button x:Name="UpdateCheckButton" Content="Check for updates" Click="UpdateCheck_Click"/>
-                </StackPanel>
+                    <Button x:Name="LunaFixButton" Content="Luna fix" Click="LunaFix_Click"/>
+                </WrapPanel>
                 <CheckBox x:Name="AutoUpdateBox" IsChecked="True" Margin="0,8,0,0" Content="Check for updates when the app starts"/>
                 <TextBlock x:Name="AppMessage" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0" IsVisible="False"/>
             </StackPanel>

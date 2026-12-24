@@ -18,6 +18,7 @@ internal static class Program
             UpdateService.WaitForExit(pid);
         UpdateService.CleanupAfterUpdate();
         IconCache.RefreshIfAppChanged();
+        LunaFix.RefreshIfPresent();
 
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }

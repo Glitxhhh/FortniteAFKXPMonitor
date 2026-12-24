@@ -26,6 +26,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The "Luna browser fix" extension, written out on request (see Services/LunaFix). -->
+    <EmbeddedResource Include="LunaFix\*.*" LogicalName="LunaFix.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <AvaloniaResource Include="Assets\Icon.png" />
     <AvaloniaResource Include="Assets\icon.ico" />
   </ItemGroup>

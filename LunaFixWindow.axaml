@@ -1,0 +1,21 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="FortniteAFKXPMonitor.LunaFixWindow"
+        Title="Luna browser fix" Width="420" SizeToContent="Height" CanResize="False"
+        Background="#14151F" Icon="/Assets/Icon.png"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontSize="13">
+    <StackPanel Margin="20" Spacing="10">
+        <TextBlock Text="LUNA BROWSER FIX" Classes="section"/>
+        <TextBlock TextWrapping="Wrap"
+                   Text="For Amazon Luna in Brave or Chrome: keeps Esc, F6 and Alt+Tab working in fullscreen."/>
+        <TextBlock TextWrapping="Wrap"
+                   Text="1. Open brave://extensions (or chrome://extensions) and turn on Developer mode.&#10;2. Click Load unpacked and choose the folder below.&#10;3. Reload Luna, click its fullscreen button, then press F11."/>
+        <TextBox x:Name="FolderBox" IsReadOnly="True" TextWrapping="Wrap"/>
+        <TextBlock Classes="muted" TextWrapping="Wrap"
+                   Text="Already loaded? After an app update, click the reload arrow on the extension."/>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button x:Name="CopyButton" Content="Copy folder path" Click="Copy_Click"/>
+            <Button Content="Close" Click="Close_Click"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Luna keyboard fix",
+  "version": "0.5",
+  "description": "Luna thinks it is fullscreen, but the browser never captures the keyboard. Use F11 for real fullscreen.",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://luna.amazon.com/*",
+        "https://luna.amazon.co.uk/*",
+        "https://luna.amazon.ca/*",
+        "https://luna.amazon.de/*",
+        "https://luna.amazon.fr/*",
+        "https://luna.amazon.es/*",
+        "https://luna.amazon.it/*",
+        "https://www.amazon.com/luna/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    }
+  ]
+}
